@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Product;
 use Illuminate\Http\Request;
-
+use App\Traits\UploadImageTrait;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Builder;
 
 class ProductController extends Controller
 {
+       use UploadImageTrait;
     /**
      * Display a listing of the resource.
      */
@@ -69,17 +70,27 @@ class ProductController extends Controller
              'images.*' => 'image|mimes:jpg,jpeg,png,webp|max:4096',
         ]);
         
-        if ($request->hasFile('image')) {
+        // if ($request->hasFile('image')) {
            
-            $data['image'] = $request->file('image')->storeAs('products', $data['slug'], 'public');
-        }
+        //     $data['image'] = $request->file('image')->storeAs('products', $data['slug'], 'public');
+        // }
+        if ($request->hasFile('image')) {
+
+    $uploaded = $this->uploadProductImage(
+        $request->file('image')
+    );
+
+    $data['image'] = $uploaded['image'];
+}
+      
+        $product = Product::create($data);
        if ($request->hasFile('images')) {
 
-        foreach ($request->file('images') as $image) {
+    foreach ($request->file('images') as $image) {
 
         $uploaded = $this->uploadProductImage($image);
 
-          $product->images()->create([
+        $product->images()->create([
 
             'image' => $uploaded['image'],
 
@@ -87,8 +98,6 @@ class ProductController extends Controller
         ]);
     }
 }
-        $product = Product::create($data);
-
 
         if ($request->has('categories')) {
             $product->categories()->attach($data['categories']);
@@ -152,27 +161,40 @@ class ProductController extends Controller
         if ($request->has('is_active')) $product->is_active = $request->is_active;
 
         // check if image uploaded
-        if ($request->hasFile('image')) {
+        // if ($request->hasFile('image')) {
             
-            $product->image = $request->file('image')->storeAs('products', $product->slug, 'public');
-        }
+        //     $product->image = $request->file('image')->storeAs('products', $product->slug, 'public');
+            
+        // }
+           if ($request->hasFile('image')) {
+
+        // delete old image
+        $this->deleteImage($product->image);
+
+        $uploaded = $this->uploadProductImage(
+            $request->file('image')
+        );
+
+        $product->image = $uploaded['image'];
+    }
+
+        // update the product
+        $product->save();
+
          if ($request->hasFile('images')) {
 
         foreach ($request->file('images') as $image) {
 
-        $uploaded = $this->uploadProductImage($image);
+            $uploaded = $this->uploadProductImage($image);
 
-          $product->images()->create([
+            $product->images()->create([
 
-            'image' => $uploaded['image'],
+                'image' => $uploaded['image'],
 
-            'thumbnail' => $uploaded['thumbnail'],
-        ]);
+                'thumbnail' => $uploaded['thumbnail'],
+            ]);
+        }
     }
-}
-        // update the product
-        $product->save();
-
         // sync categories
         if ($request->has('categories')) {
             $product->categories()->sync($request->categories);
