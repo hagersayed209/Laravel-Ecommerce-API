@@ -52,7 +52,10 @@ class Product extends Model
     {
         return $this->belongsToMany(Category::class, 'category_product');
     }
-
+    public function images()
+    {
+    return $this->hasMany(ProductImage::class);
+    }
     // get image url attribute (image_url)
     public function getImageUrlAttribute()
     {

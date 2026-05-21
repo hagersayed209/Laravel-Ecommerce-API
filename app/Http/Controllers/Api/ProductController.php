@@ -64,14 +64,29 @@ class ProductController extends Controller
             'is_active' => 'boolean',
             'categories' => 'array',
             'categories.*' => 'exists:categories,id',
-            'image' => 'nullable|image|mimes:jpeg,png,jpg|max:2048' // 2MB
+            'image' => 'nullable|image|mimes:jpeg,png,jpg|max:2048', // 2MB
+            'images' => 'nullable|array',
+             'images.*' => 'image|mimes:jpg,jpeg,png,webp|max:4096',
         ]);
         
         if ($request->hasFile('image')) {
            
             $data['image'] = $request->file('image')->storeAs('products', $data['slug'], 'public');
         }
-       
+       if ($request->hasFile('images')) {
+
+        foreach ($request->file('images') as $image) {
+
+        $uploaded = $this->uploadProductImage($image);
+
+          $product->images()->create([
+
+            'image' => $uploaded['image'],
+
+            'thumbnail' => $uploaded['thumbnail'],
+        ]);
+    }
+}
         $product = Product::create($data);
 
 
@@ -173,6 +188,10 @@ class ProductController extends Controller
             
             Storage::disk('public')->delete($product->image);
         }
+          foreach ($product->images as $image) {
+
+        $this->deleteImage($image->image);
+    }
 
         // clear the cache
         Cache::forget('product_' . $product->id);

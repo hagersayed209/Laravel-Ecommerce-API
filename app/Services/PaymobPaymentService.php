@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services\Payments;
+namespace App\Services;
 
 use App\Services\BasePaymentService;
 use App\Interfaces\PaymentGatewayInterface;
