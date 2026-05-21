@@ -136,7 +136,9 @@ class ProductController extends Controller
             'is_active' => 'sometimes|boolean',
             'categories' => 'sometimes|array',
             'categories.*' => 'sometimes|exists:categories,id',
-            'image' => 'sometimes|nullable|image|mimes:jpeg,png,jpg|max:2048' // 2MB
+            'image' => 'sometimes|nullable|image|mimes:jpeg,png,jpg|max:2048', // 2MB
+             'images' => 'sometimes|nullable|array',
+             'images.*' => 'image|mimes:jpg,jpeg,png,webp|max:4096',
         ]);
 
         if ($request->has('name')) {
@@ -154,6 +156,20 @@ class ProductController extends Controller
             
             $product->image = $request->file('image')->storeAs('products', $product->slug, 'public');
         }
+         if ($request->hasFile('images')) {
+
+        foreach ($request->file('images') as $image) {
+
+        $uploaded = $this->uploadProductImage($image);
+
+          $product->images()->create([
+
+            'image' => $uploaded['image'],
+
+            'thumbnail' => $uploaded['thumbnail'],
+        ]);
+    }
+}
         // update the product
         $product->save();
 
